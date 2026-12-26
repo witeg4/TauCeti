@@ -43,6 +43,8 @@ fields.
 ## Main results
 
 * `TauCeti.teichmuller`: the Teichmüller lift `kˣ →* Rˣ`.
+* `RingHom.teichmullerUnits`: the lift along an embedding of a finite field into the residue
+  field, even when the residue field is infinite.
 * `TauCeti.teichmuller_eq_iff`: the characterization of its values.
 * `TauCeti.eq_teichmuller`: it is the only multiplicative section of reduction.
 * `TauCeti.range_teichmuller`: its image is exactly `μ_{q-1}(R)`.
@@ -75,23 +77,24 @@ open IsLocalRing
 
 namespace TauCeti
 
+private theorem isUnit_card_sub_one_of_residueEmbedding {F R : Type*} [Field F] [Finite F]
+    [CommRing R] [IsLocalRing R] (j : F →+* ResidueField R) :
+    IsUnit ((Nat.card F - 1 : ℕ) : R) := by
+  rw [← residue_ne_zero_iff_isUnit, map_natCast, ← map_natCast j,
+    natCast_natCard_sub_one_eq_neg_one, map_neg, map_one, neg_ne_zero]
+  exact one_ne_zero
+
 variable (R : Type*) [CommRing R] [HenselianLocalRing R] [Finite (ResidueField R)]
 
 /-- A finite field has at least two elements, so the exponent `q - 1` is nonzero. -/
 theorem card_residueField_sub_one_ne_zero : Nat.card (ResidueField R) - 1 ≠ 0 :=
   Nat.sub_ne_zero_of_lt Finite.one_lt_card
 
-private theorem isUnit_card_residueField_sub_one :
-    IsUnit ((Nat.card (ResidueField R) - 1 : ℕ) : R) := by
-  rw [← residue_ne_zero_iff_isUnit, map_natCast,
-    TauCeti.natCast_natCard_sub_one_eq_neg_one, neg_ne_zero]
-  exact one_ne_zero
-
 /-- Reduction identifies the `(q - 1)`-st roots of unity of `R` with the units of its residue
 field. -/
 noncomputable def rootsOfUnityMulEquivUnitsResidueField :
     rootsOfUnity (Nat.card (ResidueField R) - 1) R ≃* (ResidueField R)ˣ :=
-  (rootsOfUnityEquivResidueField (isUnit_card_residueField_sub_one R)).trans
+  (rootsOfUnityEquivResidueField (isUnit_card_sub_one_of_residueEmbedding (RingHom.id _))).trans
     (rootsOfUnityEquivUnits (ResidueField R))
 
 @[simp] theorem coe_rootsOfUnityMulEquivUnitsResidueField
@@ -391,3 +394,43 @@ theorem coe_rootsOfUnityAlgebraMulEquivUnitsResidueField
 end IsIntegrallyClosedIn
 
 end TauCeti
+
+namespace RingHom
+
+open TauCeti
+
+variable {F R : Type*} [Field F] [_root_.Finite F] [CommRing R] [HenselianLocalRing R]
+
+/-- The Teichmüller lift of units of a finite field embedded in the residue field of a
+Henselian local ring. Each value is the unique `(#F - 1)`-st root of unity above its image. -/
+noncomputable def teichmullerUnits (j : F →+* ResidueField R) : Fˣ →* Rˣ :=
+  let reduction := rootsOfUnityEquivResidueField (isUnit_card_sub_one_of_residueEmbedding j)
+  (rootsOfUnity (Nat.card F - 1) R).subtype.comp <|
+    reduction.symm.toMonoidHom.comp
+      ((j : F →* ResidueField R).rootsOfUnityEquivOfFinite j.injective).toMonoidHom
+
+/-- Each Teichmüller unit reduces to the image of the original unit under the residue embedding. -/
+@[simp] theorem unitsMap_residue_teichmullerUnits (j : F →+* ResidueField R) (u : Fˣ) :
+    Units.map (residue R : R →* ResidueField R) (j.teichmullerUnits u) = Units.map j u := by
+  apply Units.ext
+  simp only [teichmullerUnits, Units.coe_map, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    MulEquiv.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  have hunit := isUnit_card_sub_one_of_residueEmbedding j
+  refine (coe_rootsOfUnityEquivResidueField hunit _).symm.trans ?_
+  rw [MulEquiv.apply_symm_apply]
+  exact MonoidHom.coe_rootsOfUnityEquivOfFinite_apply (j : F →* ResidueField R) j.injective u
+
+/-- For a finite target residue field, the lift along a residue embedding agrees with the
+Teichmüller lift on the entire residue field. -/
+theorem teichmullerUnits_apply_of_finite [_root_.Finite (ResidueField R)]
+    (j : F →+* ResidueField R) (u : Fˣ) :
+    j.teichmullerUnits u = teichmuller R (Units.map j u) := by
+  have htorsion : j.teichmullerUnits u ^ (Nat.card F - 1) = 1 := by
+    rw [← map_pow, ← Nat.card_units, pow_card_eq_one', map_one]
+  let : Algebra F (ResidueField R) := j.toAlgebra
+  obtain ⟨d, hd⟩ := TauCeti.FiniteField.card_sub_one_dvd_card_sub_one F (ResidueField R)
+  symm
+  refine (teichmuller_eq_iff R).2 ⟨by rw [hd, pow_mul, htorsion, one_pow], ?_⟩
+  exact congrArg Units.val (unitsMap_residue_teichmullerUnits j u)
+
+end RingHom

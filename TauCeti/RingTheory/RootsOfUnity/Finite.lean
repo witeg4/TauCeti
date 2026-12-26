@@ -25,6 +25,8 @@ assumption is needed: for an infinite `F` both `Nat.card F - 1` and `Nat.card F�
 
 * `TauCeti.rootsOfUnity_natCard_sub_one_eq_top` and `TauCeti.rootsOfUnityEquivUnits`: the
   `(q-1)`-st roots of unity of `F` are exactly its units.
+* `MonoidHom.rootsOfUnityEquivOfFinite` identifies the units of the source with the
+  `(#k - 1)`-st roots of unity in the target.
 * `MonoidHom.pow_natCard_sub_one_eq_one_iff_exists`: for an injective multiplicative map
   `μ : k →* R` from a finite commutative group with zero `k` into an integral domain `R`, the
   `(#k - 1)`-st roots of unity in `R` are precisely the images `μ x` for `x : kˣ`.
@@ -67,29 +69,42 @@ end TauCeti
 
 namespace MonoidHom
 
+variable {k R : Type*} [CommGroupWithZero k] [Finite k] [CommRing R] [IsDomain R]
+
+/-- An injective monoid homomorphism from a finite commutative group with zero to a domain
+identifies the units of the source with the `(#k - 1)`-st roots of unity of the target. -/
+noncomputable def rootsOfUnityEquivOfFinite (μ : k →* R) (hμ : Function.Injective μ) :
+    kˣ ≃* rootsOfUnity (Nat.card k - 1) R := by
+  have : NeZero (Nat.card k - 1) := ⟨(Nat.sub_pos_of_lt Finite.one_lt_card).ne'⟩
+  let f := (restrictRootsOfUnity μ (Nat.card k - 1)).comp
+    (TauCeti.rootsOfUnityEquivUnits k).symm.toMonoidHom
+  have hf : Function.Injective f :=
+    (TauCeti.restrictRootsOfUnity_injective μ _ hμ).comp
+      (TauCeti.rootsOfUnityEquivUnits k).symm.injective
+  have hcard : Nat.card (rootsOfUnity (Nat.card k - 1) R) ≤ Nat.card kˣ := by
+    simpa [Nat.card_units] using card_rootsOfUnity R (Nat.card k - 1)
+  exact MulEquiv.ofBijective f (hf.bijective_of_nat_card_le hcard)
+
+/-- The equivalence on roots of unity sends a unit to its image under the monoid homomorphism. -/
+@[simp]
+theorem coe_rootsOfUnityEquivOfFinite_apply (μ : k →* R) (hμ : Function.Injective μ) (x : kˣ) :
+    ((μ.rootsOfUnityEquivOfFinite hμ x : Rˣ) : R) = μ (x : k) := by
+  rw [rootsOfUnityEquivOfFinite, MulEquiv.ofBijective_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, restrictRootsOfUnity_coe_apply,
+    ← TauCeti.rootsOfUnityEquivUnits_apply, MulEquiv.apply_symm_apply]
+
 /-- **Roots of `y ^ (#k - 1) = 1` via an injective multiplicative map from a finite group with
 zero.** For a finite commutative group with zero `k` (such as a finite field) and an injective
 monoid homomorphism `μ : k →* R` into an integral domain `R`, an element `y : R` satisfies
 `y ^ (Nat.card k - 1) = 1` if and only if `y = μ x` for some unit `x : kˣ`. -/
-theorem pow_natCard_sub_one_eq_one_iff_exists {k R : Type*} [CommGroupWithZero k] [Finite k]
-    [CommRing R] [IsDomain R] (μ : k →* R) (hμ : Function.Injective μ) (y : R) :
+theorem pow_natCard_sub_one_eq_one_iff_exists (μ : k →* R) (hμ : Function.Injective μ) (y : R) :
     y ^ (Nat.card k - 1) = 1 ↔ ∃ x : kˣ, μ (x : k) = y := by
   have : NeZero (Nat.card k - 1) := ⟨(Nat.sub_pos_of_lt Finite.one_lt_card).ne'⟩
-  let f : kˣ →* rootsOfUnity (Nat.card k - 1) R :=
-    (restrictRootsOfUnity μ (Nat.card k - 1)).comp
-      (TauCeti.rootsOfUnityEquivUnits k).symm.toMonoidHom
-  have hval (x : kˣ) : ((f x : Rˣ) : R) = μ (x : k) := by
-    simp [f, ← TauCeti.rootsOfUnityEquivUnits_apply]
   refine ⟨fun hy ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-  · have hf : Function.Injective f :=
-      (TauCeti.restrictRootsOfUnity_injective μ (Nat.card k - 1) hμ).comp
-        (TauCeti.rootsOfUnityEquivUnits k).symm.injective
-    have hcard : Nat.card (rootsOfUnity (Nat.card k - 1) R) ≤ Nat.card kˣ := by
-      simpa [Nat.card_units] using card_rootsOfUnity R (Nat.card k - 1)
-    obtain ⟨x, hx⟩ := (hf.bijective_of_nat_card_le hcard).2 (rootsOfUnity.mkOfPowEq y hy)
-    exact ⟨x, (hval x).symm.trans (by
-      simpa using congrArg (fun u : rootsOfUnity _ R ↦ ((u : Rˣ) : R)) hx)⟩
-  · have hfx := (mem_rootsOfUnity' (Nat.card k - 1) (f x : Rˣ)).mp (f x).prop
-    simpa [hval, hx] using hfx
+  · obtain ⟨x, heq⟩ := (μ.rootsOfUnityEquivOfFinite hμ).surjective
+      (rootsOfUnity.mkOfPowEq y hy)
+    exact ⟨x, by rw [← μ.coe_rootsOfUnityEquivOfFinite_apply hμ, heq, rootsOfUnity.coe_mkOfPowEq]⟩
+  · have h := (mem_rootsOfUnity' _ _).mp (μ.rootsOfUnityEquivOfFinite hμ x).property
+    simpa only [coe_rootsOfUnityEquivOfFinite_apply, hx] using h
 
 end MonoidHom
