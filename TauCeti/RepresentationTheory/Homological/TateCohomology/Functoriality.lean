@@ -138,13 +138,6 @@ theorem cochainsMap_f_ofNat_apply (n : ℕ)
   change ψ.hom.toLinearMap (f (e.symm ∘ g)) = φ.hom.toLinearMap (f (e.symm ∘ g))
   rw [hψ]
 
-/-- In degree `-1`, the map of Tate complexes attached to `φ : M ⟶ Res(e)(N)` is the degree-zero
-component of `groupHomology.chainsMap` along `e`. -/
-theorem cochainsMap_f_negOne :
-    (_root_.TateCohomology.cochainsMap e φ).f (-1) =
-      (groupHomology.chainsMap (e : G →* H) φ).f 0 :=
-  cochainsMap_f_negSucc φ 0
-
 /-- Under the identification `groupCohomology.cochainsIso₀` of the degree-zero term of the Tate
 complex with the coefficient module, the degree-zero component of the map of Tate complexes becomes
 the linear part of `φ`. -/
@@ -169,7 +162,10 @@ linear part of `φ`. -/
 theorem cochainsMap_f_negOne_comp_chainsIso₀_hom :
     (_root_.TateCohomology.cochainsMap e φ).f (-1) ≫ (groupHomology.chainsIso₀ N).hom =
       (groupHomology.chainsIso₀ M).hom ≫ ModuleCat.ofHom φ.hom.toLinearMap := by
-  rw [cochainsMap_f_negOne]
+  have h : (_root_.TateCohomology.cochainsMap e φ).f (-1) =
+      (groupHomology.chainsMap (e : G →* H) φ).f 0 :=
+    cochainsMap_f_negSucc φ 0
+  rw [h]
   -- `exact` sees through `(tateComplex M).X (-1) = (inhomogeneousChains M).X 0` (`X_negOne`).
   exact (groupHomology.chainsMap_f_0_comp_chainsIso₀ _ _).trans <| by
     simp [Rep.Hom.toModuleCatHom]
