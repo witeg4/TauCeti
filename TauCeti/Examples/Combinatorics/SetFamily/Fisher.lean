@@ -61,18 +61,14 @@ theorem exists_isIntersectingOf_one_with_singleton {α : Type*} [Fintype α] [De
     exact h.elim And.right fun h ↦ h.2.trans h.1
   refine ⟨univ.image through, ?_, ?_, ?_, by rw [card_image_of_injective _ hinj, card_univ]⟩
   · exact mem_image.mpr ⟨x, mem_univ _, by simp [through]⟩
-  · intro h
-    obtain ⟨y, _, hy⟩ := mem_image.mp h
-    have hx : x ∈ through y := by simp [through]
-    simp [hy] at hx
-  · intro A hA B hB hAB
-    obtain ⟨y, _, rfl⟩ := mem_image.mp (mem_coe.mp hA)
-    obtain ⟨z, _, rfl⟩ := mem_image.mp (mem_coe.mp hB)
-    have hyz : y ≠ z := fun h ↦ hAB (congrArg through h)
+  · simp [through]
+  · rw [Set.IsIntersectingOf, coe_image]
+    apply Set.Pairwise.image
+    intro y _ z _ hyz
     have hinter : through y ∩ through z = {x} := by
       dsimp only [through]
       rw [← insert_inter_distrib, singleton_inter_of_notMem (by simpa using hyz), insert_empty]
-    simp [hinter]
+    simp [Function.onFun, hinter]
 
 /-- The empty set and all singletons form a pairwise disjoint family with one more member than
 the cardinality of the ground type. -/
