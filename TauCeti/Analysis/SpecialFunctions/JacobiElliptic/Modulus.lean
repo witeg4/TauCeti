@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Theta
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
@@ -150,19 +150,16 @@ theorem jacobiGlaisherTau_eq_of_modularLambda_eq {τ₁ τ₂ : ℂ}
 
 /-- At equal modular lambda values, Jacobi's epsilon functions agree away from their poles. -/
 theorem jacobiEpsilonTau_eq_of_modularLambda_eq {τ₁ τ₂ u : ℂ}
-    (h₁ : 0 < τ₁.im) (h₂ : 0 < τ₂.im) (hlambda : modularLambda τ₁ = modularLambda τ₂)
+    (h₂ : 0 < τ₂.im) (hlambda : modularLambda τ₁ = modularLambda τ₂)
     (hu : nevilleTheta .n τ₁ u ≠ 0) : jacobiEpsilonTau τ₁ u = jacobiEpsilonTau τ₂ u := by
+  have h₁ : 0 < τ₁.im := not_le.1 fun h ↦ hu (nevilleTheta_undef .n h u)
   let poles : Set ℂ := {z | nevilleTheta .n τ₁ z = 0}
   have hcount : poles.Countable := by
     refine (countable_range (fun mn : ℤ × ℤ ↦
-      ((mn.1 : ℝ) + (((mn.2 : ℝ) + 1 / 2 : ℝ) : ℂ) * τ₁) * Real.pi *
-        jacobiThetaThree 0 τ₁ ^ 2)).mono ?_
+      2 * mn.1 * jacobiK τ₁ + (2 * mn.2 + 1) * τ₁ * jacobiK τ₁)).mono ?_
     intro z hz
-    obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff_zeroOffset h₁ .n z).mp hz
-    refine ⟨(m, n), ?_⟩
-    have h₃ : jacobiThetaThree 0 τ₁ ^ 2 ≠ 0 :=
-      pow_ne_zero _ (jacobiThetaThree_zero_ne_zero h₁)
-    simpa only [JacobiLetter.zeroOffset_n, add_zero] using ((div_eq_iff h₃).mp hmn).symm
+    obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff h₁ z).2.2.2.mp hz
+    exact ⟨(m, n), hmn.symm⟩
   have hopen : IsOpen polesᶜ := isOpen_ne_fun
     (differentiable_nevilleTheta .n τ₁).continuous continuous_const
   have hconn := (hcount.isConnected_compl_of_one_lt_rank
