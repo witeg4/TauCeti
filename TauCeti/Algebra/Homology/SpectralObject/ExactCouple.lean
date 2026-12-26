@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.SpectralObject.FirstPage
+public import TauCeti.Algebra.Homology.SpectralObject.SpectralSequenceMap
 public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.Hom
 
 /-!
@@ -31,6 +31,20 @@ open Category ComposableArrows Limits TauCeti
 
 variable {C : Type*} [Category* C] [Abelian C] (X : SpectralObject C EInt)
 
+-- The shift of i increases the filtration index and preserves total degree.
+private lemma exactCouple_i_indices {x y : ℤ × ℤ} (h : x + (-1, 1) = y) :
+    x.2 + 1 = y.2 ∧ x.1 + x.2 = y.1 + y.2 := by
+  have hp : x.1 + -1 = y.1 := congrArg (fun z : ℤ × ℤ ↦ z.1) h
+  have hq : x.2 + 1 = y.2 := congrArg (fun z : ℤ × ℤ ↦ z.2) h
+  exact ⟨hq, by omega⟩
+
+-- The shift of k decreases the filtration index and increases the total degree.
+private lemma exactCouple_k_indices {x y : ℤ × ℤ} (h : x + (2, -1) = y) :
+    x.2 = y.2 + 1 ∧ x.1 + x.2 + 1 = y.1 + y.2 := by
+  have hp : x.1 + 2 = y.1 := congrArg (fun z : ℤ × ℤ ↦ z.1) h
+  have hq : x.2 + -1 = y.2 := congrArg (fun z : ℤ × ℤ ↦ z.2) h
+  exact ⟨by omega, by omega⟩
+
 -- Transport the connecting morphism to the common filtration index and target degree used by i.
 private theorem δ_comp_eqToHom {q q' n m m' : ℤ} (hq : q = q') (hm : m = m')
     (hn : n + 1 = m) :
@@ -49,10 +63,7 @@ def exactCouple : ExactCouple C ((-1, 1) : ℤ × ℤ) 0 (2, -1) where
   D pq := (X.H (pq.1 + pq.2)).obj (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑(pq.2 + 1))))
   E pq := (X.H (pq.1 + pq.2)).obj (mk₁ (homOfLE (coreE₂Cohomological.le₁₂ (0, pq.2))))
   i {x y} h := by
-    have hq : x.2 + 1 = y.2 := congrArg (fun z : ℤ × ℤ ↦ z.2) h
-    have hn : x.1 + x.2 = y.1 + y.2 := by
-      have hp : x.1 + -1 = y.1 := congrArg (fun z : ℤ × ℤ ↦ z.1) h
-      omega
+    obtain ⟨hq, hn⟩ := exactCouple_i_indices h
     exact eqToHom (by rw [hn, hq]) ≫ (X.H (y.1 + y.2)).map
       (twoδ₂Toδ₁' (⊥ : EInt) ↑y.2 ↑(y.2 + 1) bot_le
         (coreE₂Cohomological.le₁₂ (0, y.2)))
@@ -63,12 +74,7 @@ def exactCouple : ExactCouple C ((-1, 1) : ℤ × ℤ) 0 (2, -1) where
       (twoδ₁Toδ₀' (⊥ : EInt) ↑x.2 ↑(x.2 + 1) bot_le
         (coreE₂Cohomological.le₁₂ (0, x.2)))
   k {x y} h := by
-    have hq : x.2 = y.2 + 1 := by
-      have hq' : x.2 + -1 = y.2 := congrArg (fun z : ℤ × ℤ ↦ z.2) h
-      omega
-    have hn : x.1 + x.2 + 1 = y.1 + y.2 := by
-      have hp : x.1 + 2 = y.1 := congrArg (fun z : ℤ × ℤ ↦ z.1) h
-      omega
+    obtain ⟨hq, hn⟩ := exactCouple_k_indices h
     exact X.δ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑x.2))
       (homOfLE (coreE₂Cohomological.le₁₂ (0, x.2))) _ _ hn ≫ eqToHom (by rw [← hq])
   i_comp_j {x y z} h₁ h₂ := by
@@ -82,14 +88,8 @@ def exactCouple : ExactCouple C ((-1, 1) : ℤ × ℤ) 0 (2, -1) where
     dsimp
     rw [← Category.assoc, X.zero₃ _ _ _ (Subsingleton.elim _ _) _ _ _, zero_comp]
   k_comp_i {x y z} h₁ h₂ := by
-    have hq : x.2 = z.2 := by
-      have hy : x.2 + -1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h₁
-      have hz : y.2 + 1 = z.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h₂
-      omega
-    have hn : y.1 + y.2 = z.1 + z.2 := by
-      have hp : y.1 + -1 = z.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h₂
-      have hz : y.2 + 1 = z.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h₂
-      omega
+    have hq := (exactCouple_k_indices h₁).1.trans (exactCouple_i_indices h₂).1
+    have hn := (exactCouple_i_indices h₂).2
     dsimp
     simp only [Category.assoc, eqToHom_trans_assoc]
     rw [← Category.assoc, X.δ_comp_eqToHom hq hn,
@@ -97,9 +97,7 @@ def exactCouple : ExactCouple C ((-1, 1) : ℤ × ℤ) 0 (2, -1) where
   exact_ij {x y z} h₁ h₂ := by
     have hyz : y = z := by simpa using h₂
     subst hyz
-    have hq : x.2 + 1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h₁
-    have hp : x.1 + -1 = y.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h₁
-    have hn : x.1 + x.2 = y.1 + y.2 := by omega
+    obtain ⟨hq, hn⟩ := exactCouple_i_indices h₁
     dsimp
     refine ShortComplex.exact_of_iso
       (S₁ := X.sc₂ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑y.2))
@@ -114,14 +112,7 @@ def exactCouple : ExactCouple C ((-1, 1) : ℤ × ℤ) 0 (2, -1) where
     have hxy : x = y := by simpa using h₁
     subst hxy
     dsimp
-    have hn : x.1 + x.2 + 1 = z.1 + z.2 := by
-      have hp : x.1 + 2 = z.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h₂
-      have hq : x.2 + -1 = z.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h₂
-      omega
-    have hq : x.2 = z.2 + 1 := by
-      have h := congrArg (fun w : ℤ × ℤ ↦ w.2) h₂
-      dsimp at h
-      omega
+    obtain ⟨hq, hn⟩ := exactCouple_k_indices h₂
     refine ShortComplex.exact_of_iso
       (S₁ := X.sc₃ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑x.2))
         (homOfLE (coreE₂Cohomological.le₁₂ (0, x.2)))
@@ -131,13 +122,9 @@ def exactCouple : ExactCouple C ((-1, 1) : ℤ × ℤ) 0 (2, -1) where
     · simp
     · simp
   exact_ki {x y z} h₁ h₂ := by
-    have hy : x.2 + -1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h₁
-    have hz : y.2 + 1 = z.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h₂
-    have hp : x.1 + 2 = y.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h₁
-    have hp' : y.1 + -1 = z.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h₂
-    have hq : x.2 = z.2 := by omega
-    have hm : y.1 + y.2 = z.1 + z.2 := by omega
-    have hn : x.1 + x.2 + 1 = y.1 + y.2 := by omega
+    obtain ⟨hy, hn⟩ := exactCouple_k_indices h₁
+    obtain ⟨hz, hm⟩ := exactCouple_i_indices h₂
+    have hq := hy.trans hz
     dsimp
     refine ShortComplex.exact_of_iso
       (S₁ := X.sc₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑z.2))
@@ -180,12 +167,10 @@ lemma exactCouple_E (x : ℤ × ℤ) :
 lemma exactCouple_i {x y : ℤ × ℤ} (h : x + (-1, 1) = y) :
     X.exactCouple.i h ≫ eqToHom (X.exactCouple_D y) =
       eqToHom (by
-        have hq : x.2 + 1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h
-        have hp : x.1 + -1 = y.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h
-        have hn : x.1 + x.2 = y.1 + y.2 := by omega
-        rw [exactCouple_D, hn]
+        simp only [Prod.ext_iff, Prod.fst_add, Prod.snd_add] at h
+        rw [exactCouple_D, show x.1 + x.2 = y.1 + y.2 by omega]
         exact congrArg (fun q : ℤ ↦ (X.H (y.1 + y.2)).obj
-          (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑q)))) hq) ≫ (X.H (y.1 + y.2)).map
+          (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑q)))) h.2) ≫ (X.H (y.1 + y.2)).map
         (twoδ₂Toδ₁' (⊥ : EInt) ↑y.2 ↑(y.2 + 1) bot_le
           (coreE₂Cohomological.le₁₂ (0, y.2))) := by
   dsimp [exactCouple]
@@ -199,6 +184,8 @@ lemma exactCouple_j (x : ℤ × ℤ) :
         (X.H (x.1 + x.2)).map (twoδ₁Toδ₀' (⊥ : EInt) ↑x.2 ↑(x.2 + 1) bot_le
           (coreE₂Cohomological.le₁₂ (0, x.2))) := by
   dsimp [exactCouple]
+  -- Matching eqToHom_refl unfolds the D and E terms to the cohomology of
+  -- ⊥ ≤ x.2 + 1 and x.2 ≤ x.2 + 1, respectively.
   erw [eqToHom_refl, id_comp, comp_id]
 
 /-- The map from `E` to `D` is the connecting morphism of the triple starting at `⊥`. -/
@@ -207,14 +194,15 @@ lemma exactCouple_k {x y : ℤ × ℤ} (h : x + (2, -1) = y) :
     X.exactCouple.k h ≫ eqToHom (X.exactCouple_D y) =
       eqToHom (X.exactCouple_E x) ≫
         X.δ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑x.2))
-          (homOfLE (coreE₂Cohomological.le₁₂ (0, x.2))) (x.1 + x.2) (y.1 + y.2) (by
-            have hp : x.1 + 2 = y.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h
-            have hq : x.2 + -1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h
-            omega) ≫ eqToHom (by
-              have hs : x.2 + -1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h
-              have hq : x.2 = y.2 + 1 := by omega
-              rw [hq]) := by
+          (homOfLE (coreE₂Cohomological.le₁₂ (0, x.2))) (x.1 + x.2) (y.1 + y.2)
+            (by
+              simp only [Prod.ext_iff, Prod.fst_add, Prod.snd_add] at h
+              omega) ≫ eqToHom (by
+                have hq : x.2 + -1 = y.2 := congrArg (fun z : ℤ × ℤ ↦ z.2) h
+                rw [show x.2 = y.2 + 1 by omega]) := by
   dsimp [exactCouple]
+  -- Matching the source cast with eqToHom_refl unfolds the E term to H(x.1 + x.2)
+  -- of x.2 ≤ x.2 + 1.
   erw [eqToHom_refl, id_comp, comp_id]
 
 /-- Taking the exact couple of a spectral object is functorial. -/
@@ -225,9 +213,7 @@ def exactCoupleFunctor :
     { homD x := (φ.hom (x.1 + x.2)).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑(x.2 + 1))))
       homE x := (φ.hom (x.1 + x.2)).app (mk₁ (homOfLE (coreE₂Cohomological.le₁₂ (0, x.2))))
       comm_i {x y} h := by
-        have hq : x.2 + 1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h
-        have hp : x.1 + -1 = y.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h
-        have hn : x.1 + x.2 = y.1 + y.2 := by omega
+        obtain ⟨hq, hn⟩ := exactCouple_i_indices h
         dsimp [exactCouple]
         have e : (x.1 + x.2, x.2 + 1) = (y.1 + y.2, y.2) := Prod.ext hn hq
         have hcast := eqToHom_naturality (fun t : ℤ × ℤ ↦
@@ -240,8 +226,7 @@ def exactCoupleFunctor :
         dsimp [exactCouple]
         exact ((φ.hom _).naturality _).symm
       comm_k {x y} h := by
-        have hq' : x.2 + -1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h
-        have hq : x.2 = y.2 + 1 := by omega
+        have hq := (exactCouple_k_indices h).1
         dsimp [exactCouple]
         have hcast := eqToHom_naturality (fun q : ℤ ↦
           (φ.hom (y.1 + y.2)).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑q)))) hq
@@ -263,6 +248,7 @@ lemma exactCoupleFunctor_map_homD {X Y : SpectralObject C EInt} (φ : X ⟶ Y) (
       eqToHom ((congrArg (·.D x) (exactCoupleFunctor_obj X)).trans (X.exactCouple_D x)) ≫
         (φ.hom (x.1 + x.2)).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ↑(x.2 + 1)))) := by
   dsimp [exactCoupleFunctor]
+  -- Matching eqToHom_refl unfolds the D terms to H(x.1 + x.2) of ⊥ ≤ x.2 + 1.
   erw [eqToHom_refl, eqToHom_refl, comp_id, id_comp]
 
 /-- On `E` the functor is given by the spectral-object map on `x.2 ≤ x.2 + 1`. -/
@@ -273,6 +259,7 @@ lemma exactCoupleFunctor_map_homE {X Y : SpectralObject C EInt} (φ : X ⟶ Y) (
       eqToHom ((congrArg (·.E x) (exactCoupleFunctor_obj X)).trans (X.exactCouple_E x)) ≫
         (φ.hom (x.1 + x.2)).app (mk₁ (homOfLE (coreE₂Cohomological.le₁₂ (0, x.2)))) := by
   dsimp [exactCoupleFunctor]
+  -- Matching eqToHom_refl unfolds the E terms to H(x.1 + x.2) of x.2 ≤ x.2 + 1.
   erw [eqToHom_refl, eqToHom_refl, comp_id, id_comp]
 
 /-- Mathlib's first page (page 2) identifies with the `E`-terms of the exact couple. -/
@@ -288,6 +275,34 @@ lemma spectralSequenceFirstPageXIsoExactCouple_hom (x : ℤ × ℤ) :
     (X.spectralSequenceFirstPageXIsoExactCouple x).hom ≫ eqToHom (X.exactCouple_E x) =
       (X.spectralSequenceFirstPageXIso coreE₂Cohomological x _ _ rfl rfl _ rfl).hom := by
   simp [spectralSequenceFirstPageXIsoExactCouple]
+
+/-- On cohomology of the graded interval, the inverse comparison is the inverse of Mathlib's
+first-page isomorphism. -/
+@[reassoc (attr := simp)]
+lemma spectralSequenceFirstPageXIsoExactCouple_inv (x : ℤ × ℤ) :
+    eqToHom (X.exactCouple_E x).symm ≫ (X.spectralSequenceFirstPageXIsoExactCouple x).inv =
+      (X.spectralSequenceFirstPageXIso coreE₂Cohomological x _ _ rfl rfl _ rfl).inv := by
+  simp [spectralSequenceFirstPageXIsoExactCouple]
+
+/-- The first-page comparison with the exact couple commutes with maps of spectral objects
+in each bidegree. The transports identify each exact couple with its value under
+`exactCoupleFunctor`. -/
+@[reassoc]
+lemma spectralSequencePageXMap_comp_spectralSequenceFirstPageXIsoExactCouple_hom
+    {X Y : SpectralObject C EInt} (φ : X ⟶ Y) (x : ℤ × ℤ) :
+    spectralSequencePageXMap coreE₂Cohomological φ 2 le_rfl x ≫
+        (Y.spectralSequenceFirstPageXIsoExactCouple x).hom ≫
+          eqToHom (congrArg (·.E x) (exactCoupleFunctor_obj Y).symm) =
+      (X.spectralSequenceFirstPageXIsoExactCouple x).hom ≫
+        eqToHom (congrArg (·.E x) (exactCoupleFunctor_obj X).symm) ≫
+          (exactCoupleFunctor.map φ).homE x := by
+  apply (cancel_mono (eqToHom
+    ((congrArg (·.E x) (exactCoupleFunctor_obj Y)).trans (Y.exactCouple_E x)))).1
+  simp only [Category.assoc, exactCoupleFunctor_map_homE, eqToHom_trans_assoc, eqToHom_trans,
+    spectralSequenceFirstPageXIsoExactCouple_hom_assoc,
+    spectralSequenceFirstPageXIsoExactCouple_hom]
+  exact spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom
+    coreE₂Cohomological φ x _ _ rfl rfl _ rfl
 
 -- This is the naturality square for the connecting morphisms of the triples
 -- `⊥ ≤ q ≤ q+1` and `q' ≤ q ≤ q+1`, with the endpoint of `q' ≤ q` written as `q'+1`.
@@ -324,10 +339,7 @@ lemma spectralSequence_page_two_d_comp_spectralSequenceFirstPageXIsoExactCouple_
     (X.E₂SpectralSequence.page 2).d x y ≫ (X.spectralSequenceFirstPageXIsoExactCouple y).hom =
       (X.spectralSequenceFirstPageXIsoExactCouple x).hom ≫
         X.exactCouple.d (by simpa only [add_zero] using h) := by
-  have hp : x.1 + 2 = y.1 := congrArg (fun w : ℤ × ℤ ↦ w.1) h
-  have hq' : x.2 + -1 = y.2 := congrArg (fun w : ℤ × ℤ ↦ w.2) h
-  have hq : x.2 = y.2 + 1 := by omega
-  have hn : x.1 + x.2 + 1 = y.1 + y.2 := by omega
+  obtain ⟨hq, hn⟩ := exactCouple_k_indices h
   have hj : coreE₂Cohomological.i₁ x = coreE₂Cohomological.i₂ y :=
     congrArg (fun q : ℤ ↦ (q : EInt)) hq
   have hpq : (ComplexShape.up' ((2, -1) : ℤ × ℤ)).Rel x y := h
@@ -337,16 +349,18 @@ lemma spectralSequence_page_two_d_comp_spectralSequenceFirstPageXIsoExactCouple_
   apply (cancel_mono (eqToHom (X.exactCouple_E y) ≫ eqToHom e)).1
   simp only [Category.assoc, spectralSequenceFirstPageXIsoExactCouple_hom_assoc,
     X.firstPageIso_hom_eqToHom y _ hj]
-  rw [X.spectralSequence_first_page_d_eq coreE₂Cohomological x y hpq _ _ _ rfl rfl rfl _
-    (coreE₂Cohomological.deg y) rfl hn]
-  simp only [Category.assoc]
-  erw [Iso.inv_hom_id, comp_id]
+  rw [X.spectralSequence_first_page_d_eq coreE₂Cohomological x y hpq
+    (y.2 : EInt) (x.2 : EInt) ((x.2 + 1 : ℤ) : EInt) rfl rfl rfl (x.1 + x.2)
+    (y.1 + y.2) rfl hn]
+  simp only [Category.assoc, coreE₂Cohomological_i₁, coreE₂Cohomological_deg,
+    Iso.inv_hom_id, comp_id]
   rw [X.exactCouple.d_eq _ h (add_zero y)]
   simp only [Category.assoc, exactCouple_j_assoc]
   rw [← Category.assoc (X.exactCouple.k h), X.exactCouple_k h]
   simp only [Category.assoc, spectralSequenceFirstPageXIsoExactCouple_hom_assoc]
   rw [X.δ_comp_gradedProjection _ _ _ _ hq hn]
-  rfl
+  -- The source interval of the connecting morphism is x.2 ≤ x.2 + 1 in total degree x.1 + x.2.
+  simp only [coreE₂Cohomological_i₁, coreE₂Cohomological_i₂, coreE₂Cohomological_deg]
 
 /-- The first page of the exact couple is canonically isomorphic as a complex to page 2
 of the spectral object's cohomological spectral sequence. -/
@@ -365,5 +379,30 @@ lemma spectralSequencePageTwoIsoExactCouplePageOne_hom_f (x : ℤ × ℤ) :
     X.spectralSequencePageTwoIsoExactCouplePageOne.hom.f x =
       (X.spectralSequenceFirstPageXIsoExactCouple x).hom :=
   (rfl)
+
+/-- The components of the inverse page comparison are the inverse first-page identifications. -/
+@[simp]
+lemma spectralSequencePageTwoIsoExactCouplePageOne_inv_f (x : ℤ × ℤ) :
+    X.spectralSequencePageTwoIsoExactCouplePageOne.inv.f x =
+      (X.spectralSequenceFirstPageXIsoExactCouple x).inv :=
+  (rfl)
+
+/-- The comparison of Mathlib's page 2 with the first page of the exact couple commutes with
+maps of spectral objects. -/
+@[reassoc]
+lemma spectralSequencePageMap_comp_spectralSequencePageTwoIsoExactCouplePageOne_hom
+    {X Y : SpectralObject C EInt} (φ : X ⟶ Y) :
+    spectralSequencePageMap coreE₂Cohomological φ 2 le_rfl ≫
+        Y.spectralSequencePageTwoIsoExactCouplePageOne.hom ≫
+          eqToHom (congrArg (fun K ↦ K.spectralSequence.page 1)
+            (exactCoupleFunctor_obj Y).symm) =
+      X.spectralSequencePageTwoIsoExactCouplePageOne.hom ≫
+        eqToHom (congrArg (fun K ↦ K.spectralSequence.page 1) (exactCoupleFunctor_obj X).symm) ≫
+          (ExactCouple.spectralSequenceMap (exactCoupleFunctor.map φ)).hom 1 := by
+  ext x
+  simpa only [HomologicalComplex.comp_f, HomologicalComplex.eqToHom_f, spectralSequencePageMap_f,
+    spectralSequencePageTwoIsoExactCouplePageOne_hom_f, ExactCouple.spectralSequence_page_one_X,
+    ExactCouple.spectralSequenceMap_hom_one_f] using
+    spectralSequencePageXMap_comp_spectralSequenceFirstPageXIsoExactCouple_hom φ x
 
 end CategoryTheory.Abelian.SpectralObject
