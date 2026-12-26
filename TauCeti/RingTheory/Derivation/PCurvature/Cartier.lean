@@ -6,7 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.PCurvature.Flat
-public import TauCeti.RingTheory.Derivation.Frobenius
+public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.LinearAlgebra.End.KatzProjector
 import TauCeti.RingTheory.Connection.Coordinates
