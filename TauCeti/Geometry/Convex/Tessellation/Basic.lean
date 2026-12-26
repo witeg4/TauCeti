@@ -408,15 +408,18 @@ theorem tessFaces_finrank (hT : IsTessellation T) : tessFaces (finrank ℝ E) T 
   · intro hF
     exact ⟨F, hF, by rw [faces_finrank (hT.interior_nonempty F hF)]; rfl⟩
 
-/-- A tessellation of a Hausdorff real topological vector space has countably many cells. -/
-theorem countable (hT : IsTessellation T) : T.Countable := by
-  rcases T.eq_empty_or_nonempty with rfl | ⟨K, hK⟩
-  · exact countable_empty
-  -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz),
-  -- hence homeomorphic to some `Fin n → ℝ` and σ-compact.
+/-- A Hausdorff real topological vector space admitting a tessellation is finite-dimensional. -/
+theorem finiteDimensional (hT : IsTessellation T) : FiniteDimensional ℝ E := by
+  have hzero : (0 : E) ∈ ⋃ K ∈ T, (K : Set E) := hT.biUnion_eq_univ ▸ mem_univ _
+  obtain ⟨K, hK, _⟩ := mem_iUnion₂.1 hzero
   obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
   have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  exact .of_locallyCompactSpace ℝ
+
+/-- A tessellation of a Hausdorff real topological vector space has countably many cells. -/
+theorem countable (hT : IsTessellation T) : T.Countable := by
+  have := hT.finiteDimensional
+  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
   have : SecondCountableTopology E :=
     (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv.toHomeomorph.secondCountableTopology
   exact countable_coe_iff.1 <| countable_univ_iff.1 <|
@@ -439,10 +442,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 of finitely many points. -/
 theorem exists_finset_eq_convexHull (hT : IsTessellation T) (hK : K ∈ T) :
     ∃ s : Finset E, convexHull ℝ (s : Set E) = K := by
-  -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz).
-  obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have := hT.finiteDimensional
   obtain ⟨s, hs⟩ := isConvexPolyhedron_and_isBounded_iff_convexHull.1
     ⟨hT.isConvexPolyhedron hK, K.isCompact.isBounded⟩
   exact ⟨s, hs.symm⟩
