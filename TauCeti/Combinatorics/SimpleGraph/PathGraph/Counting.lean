@@ -149,12 +149,7 @@ reach the upper boundary, but is too short to cross it and return to `v`. -/
 theorem card_endpointWalk_pathGraph_eq_halfCount {N n : ℕ} (v : Fin (N + 1))
     (hn : n + v ≤ 2 * N + 1) :
     Fintype.card ((pathGraph (N + 1)).EndpointWalk 0 n v) = TauCeti.halfCount n v := by
-  let e : (pathGraph (N + 1)).EndpointWalk 0 n v ≃
-      {s : Fin (n + 1) → Fin (N + 1) // (pathGraph (N + 1)).IsWalkFrom 0 s ∧
-        s (Fin.last n) = v} :=
-    ⟨fun w ↦ ⟨w, w.isWalkFrom, w.apply_last⟩, fun s ↦ ⟨s, s.property.1, s.property.2⟩,
-      fun w ↦ EndpointWalk.ext fun _ ↦ rfl, fun _ ↦ rfl⟩
-  rw [Fintype.card_congr e, card_isWalkFrom_eq_adjMatrix_pow_apply,
+  rw [card_endpointWalk_eq_adjMatrix_pow_apply,
     TauCeti.pathGraph_adjMatrix_pow_apply_zero_eq_halfCount hn]
 
 /-- On the path graph, if a walk from `0` with `m + 1` steps ends at `v + 1`, then some walk from

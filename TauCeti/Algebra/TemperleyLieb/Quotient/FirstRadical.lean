@@ -38,7 +38,7 @@ variable {m : ℕ} {δ : ℝ}
   (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
 
 /-- At the discrete loop value `2 cos (π / m)`, the trace radical vanishes before level `m - 1`. -/
-theorem traceRadical_eq_bot_of_lt_pred_at_two_mul_cos (hδ : δ = 2 * cos (π / m)) {n : ℕ}
+theorem traceRadical_eq_bot_of_eq_two_mul_cos_of_add_one_lt (hδ : δ = 2 * cos (π / m)) {n : ℕ}
     (hn : n + 1 < m) : htr.traceRadical n = ⊥ := by
   refine htr.traceRadical_eq_bot_of_qInt_pos fun j hj ↦ ?_
   rw [hδ]
@@ -47,7 +47,7 @@ theorem traceRadical_eq_bot_of_lt_pred_at_two_mul_cos (hδ : δ = 2 * cos (π / 
 
 /-- At the discrete loop value `2 cos (π / m)`, the Jones quotient on `m - 1` strands has
 complex dimension `catalan (m - 1) - 1`. -/
-theorem finrank_quotient_pred_at_two_mul_cos (hm : 2 ≤ m) (hδ : δ = 2 * cos (π / m)) :
+theorem finrank_quotient_sub_one_of_eq_two_mul_cos (hm : 2 ≤ m) (hδ : δ = 2 * cos (π / m)) :
     Module.finrank ℂ (htr.Quotient (m - 1)) = catalan (m - 1) - 1 := by
   let _ : Fact (IsSelfAdjoint (δ : ℂ)) := ⟨Complex.conj_ofReal δ⟩
   rw [(htr.discreteQuotientEquiv hm hδ (m - 1)).toLinearEquiv.finrank_eq,
@@ -69,7 +69,7 @@ theorem finrank_quotient_pred_at_two_mul_cos (hm : 2 ≤ m) (hδ : δ = 2 * cos 
 
 /-- At `δ = 2 cos (π / m)`, the level `m - 1` trace radical is the complex line spanned by the
 Jones–Wenzl projection `f_(m-1)`. -/
-theorem restrictScalars_traceRadical_pred_at_two_mul_cos (hm : 2 ≤ m)
+theorem restrictScalars_traceRadical_sub_one_eq_span_jonesWenzl_of_eq_two_mul_cos (hm : 2 ≤ m)
     (hδ : δ = 2 * cos (π / m)) :
     (htr.traceRadical (m - 1)).restrictScalars ℂ = ℂ ∙ jonesWenzl (δ : ℂ) (m - 1) := by
   have hq (j : ℕ) : qInt ℂ (δ : ℂ) j = ((qInt ℝ δ j : ℝ) : ℂ) :=
@@ -93,11 +93,8 @@ theorem restrictScalars_traceRadical_pred_at_two_mul_cos (hm : 2 ≤ m)
   rw [finrank_span_singleton hne]
   have hdim := ((htr.traceRadical (m - 1)).restrictScalars ℂ).finrank_quotient_add_finrank
   rw [finrank_eq_catalan] at hdim
-  have hquot := htr.finrank_quotient_pred_at_two_mul_cos hm hδ
-  -- The ideal quotient and the scalar submodule quotient use the same additive quotient.
-  rw [show Module.finrank ℂ
-      (TemperleyLieb ℂ (δ : ℂ) (m - 1) ⧸ (htr.traceRadical (m - 1)).restrictScalars ℂ) =
-      catalan (m - 1) - 1 from hquot] at hdim
+  rw [(Submodule.Quotient.restrictScalarsEquiv ℂ (htr.traceRadical (m - 1))).finrank_eq,
+    htr.finrank_quotient_sub_one_of_eq_two_mul_cos hm hδ] at hdim
   omega
 
 end TauCeti.TemperleyLieb.IsMarkovTrace
