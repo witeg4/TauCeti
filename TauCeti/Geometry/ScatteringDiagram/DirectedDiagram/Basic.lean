@@ -116,6 +116,14 @@ def ofFinite [Finite ι] (wall : ι → DirectedWall (d := d) h H) :
 theorem ofFinite_wall [Finite ι] (wall : ι → DirectedWall (d := d) h H) (j : ι) :
     (ofFinite wall).wall j = wall j := (rfl)
 
+/-- Every wall support is the full affine hyperplane cut out by its normal at some offset. -/
+def HasFullHyperplaneWalls : Prop :=
+  ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}
+
+/-- A diagram has full hyperplane walls exactly when each support has a hyperplane equation. -/
+theorem hasFullHyperplaneWalls_iff : D.HasFullHyperplaneWalls ↔
+    ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t} := (Iff.rfl)
+
 /-- Reindex a directed diagram along an equivalence of wall indices. -/
 def reindex {κ : Type*} (e : κ ≃ ι) :
     DirectedDiagram (d := d) h H κ where
@@ -126,6 +134,14 @@ def reindex {κ : Type*} (e : κ ≃ ι) :
 @[simp]
 theorem reindex_wall {κ : Type*} (e : κ ≃ ι) (j : κ) :
     (D.reindex e).wall j = D.wall (e j) := (rfl)
+
+/-- Reindexing preserves full affine hyperplane supports. -/
+theorem HasFullHyperplaneWalls.reindex {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.HasFullHyperplaneWalls) {κ : Type*} (e : κ ≃ ι) :
+    (D.reindex e).HasFullHyperplaneWalls := by
+  rw [hasFullHyperplaneWalls_iff] at hD ⊢
+  intro j
+  simpa only [reindex_wall] using hD (e j)
 
 /-- Reindexing along the identity preserves the diagram. -/
 @[simp]
@@ -190,6 +206,13 @@ def active (k : ℕ) : Set ι :=
 theorem mem_active (k : ℕ) (j : ι) :
     j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
   D.toCompletedWallFamily.mem_active k j
+
+/-- A reindexed wall is active exactly when its original wall is active. -/
+@[simp]
+theorem active_reindex {κ : Type*} (e : κ ≃ ι) (k : ℕ) :
+    (D.reindex e).active k = e ⁻¹' D.active k := by
+  ext j
+  simp only [mem_preimage, mem_active, reindex_wall]
 
 /-- An embedding that preserves projected labels preserves and reflects activity. -/
 theorem mem_active_iff_of_projection_eq {κ : Type*}

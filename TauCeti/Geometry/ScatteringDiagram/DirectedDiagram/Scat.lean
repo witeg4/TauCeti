@@ -120,6 +120,14 @@ def IsConsistent.transportClass.{w} {D : DirectedDiagram (d := d) h H ι} (hD : 
   Quotient.mk _ ⟨ULift.{max w a} ι, D.reindex Equiv.ulift,
     (D.isConsistent_reindex_iff Equiv.ulift).mpr hD⟩
 
+/-- The quotient of a presentation equals the transport class of its diagram. -/
+theorem ConsistentPresentation.mk_eq_transportClass.{w}
+    (P : ConsistentPresentation.{_, _, _, _, _, w} d h H) :
+    (Quotient.mk (transportSetoid d h H) P : TransportClass.{_, _, _, _, _, w} d h H) =
+      P.consistent.transportClass.{_, _, _, _, _, _, w} := by
+  unfold IsConsistent.transportClass
+  exact Quotient.sound (P.consistent.transportEquiv_reindex Equiv.ulift)
+
 /-- Equality of order-`k` classes is precisely equivalence of transport at that order. -/
 theorem level_transportClass_eq_iff.{w} {D : DirectedDiagram (d := d) h H ι}
     {E : DirectedDiagram (d := d) h H κ} (hD : D.IsConsistent) (hE : E.IsConsistent) (k : ℕ) :
@@ -145,7 +153,7 @@ theorem transportClass_eq_iff.{w} {D : DirectedDiagram (d := d) h H ι}
 
 /-- The transport class of an outgoing completion of a diagram of full affine hyperplanes. -/
 def scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
-    (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
+    (hfull : D.HasFullHyperplaneWalls) :
     TransportClass.{_, _, _, _, _, max w a u v} d h H :=
   let hex := D.exists_outgoingCompletion hfull
   hex.choose_spec.choose_spec.1.consistent.transportClass.{_, _, _, _, _, _, max w u v}
@@ -153,7 +161,7 @@ def scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
 /-- Any outgoing completion represents the class `scat`. -/
 theorem scat_eq_transportClass.{w} [Module.Free ℤ Γ] {D : DirectedDiagram (d := d) h H ι}
     {E : DirectedDiagram (d := d) h H (ι ⊕ κ)}
-    (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t})
+    (hfull : D.HasFullHyperplaneWalls)
     (hE : D.IsOutgoingCompletion E) :
     D.scat.{_, _, _, _, _, _, max w b} hfull =
       hE.consistent.transportClass.{_, _, _, _, _, _, max w u v} := by
@@ -169,8 +177,8 @@ theorem scat_eq_transportClass.{w} [Module.Free ℤ Γ] {D : DirectedDiagram (d 
 projected labels match at each index. Indices inactive on both sides impose no condition. -/
 theorem level_scat_eq_of_wall_data.{w} [Module.Free ℤ Γ]
     (D E : DirectedDiagram (d := d) h H ι) (k : ℕ)
-    (hD : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t})
-    (hE : ∀ j, ∃ t, (E.wall j).support = {x | h.realCharacter (E.wall j).normal x = t})
+    (hD : D.HasFullHyperplaneWalls)
+    (hE : E.HasFullHyperplaneWalls)
     (hdata : ∀ j, j ∈ D.active k ∨ j ∈ E.active k →
       (D.wall j).support = (E.wall j).support ∧
       (∃ r : ℝ, 0 < r ∧ h.realCharacter (E.wall j).normal =
@@ -293,7 +301,8 @@ theorem IsConsistent.map_transportClass.{w} {D : DirectedDiagram (d := d) h H ι
     (hD : D.IsConsistent) :
     hD.transportClass.{_, _, _, _, _, _, w}.map f hf =
       (hD.map f hf).transportClass.{_, _, _, _, _, _, w} := by
-  unfold TransportClass.map IsConsistent.transportClass
+  unfold IsConsistent.transportClass
+  rw [TransportClass.map_mk]
   apply Quotient.sound
   exact ((hD.transportEquiv_reindex Equiv.ulift).map f hf).symm.trans
     ((hD.map f hf).transportEquiv_reindex Equiv.ulift)
@@ -301,16 +310,16 @@ theorem IsConsistent.map_transportClass.{w} {D : DirectedDiagram (d := d) h H ι
 /-- Completing commutes with fixed-degree coefficient maps, including maps that kill
 some wall labels. -/
 theorem map_scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
-    (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
+    (hfull : D.HasFullHyperplaneWalls) :
     (D.scat.{_, _, _, _, _, _, w} hfull).map f hf = (D.map f hf).scat.{_, _, _, _, _, _, w}
-      (D.fullHyperplanes_map f hf hfull) := by
+      (hfull.map f hf) := by
   obtain ⟨κ, E, hE, -⟩ := D.exists_outgoingCompletion hfull
   have hs := scat_eq_transportClass.{_, _, _, _, _, _, _, w} hfull hE
   refine (congrArg (fun q => TransportClass.map f hf q) hs).trans
     ((hE.consistent.map_transportClass f hf).trans ?_)
   symm
   exact scat_eq_transportClass.{_, _, _, _, _, _, _, w}
-    (D.fullHyperplanes_map f hf hfull) (hE.map f hf)
+    (hfull.map f hf) (hE.map f hf)
 
 end Coefficients
 
@@ -319,36 +328,30 @@ section Truncation
 /-- The coefficient quotient at order `k` acts on transport classes. -/
 def TransportClass.truncate.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) (k : ℕ) :
     TransportClass.{_, _, _, _, _, w} d h (H.truncated d k) :=
-  D.map (GradedLieHom.truncation d ℒ k) fun _ _ _ hx => by
-    simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx
+  D.map (GradedLieHom.truncation d ℒ k) (fun _ _ _ => H.truncation_mem_truncated_wall d k)
 
 /-- Truncating a transport class applies the canonical degree quotient to its coefficients. -/
 theorem TransportClass.truncate_def.{w} (D : TransportClass.{_, _, _, _, _, w} d h H) (k : ℕ) :
-    D.truncate k = D.map (GradedLieHom.truncation d ℒ k) (fun _ _ _ hx => by
-      simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx) := (rfl)
+    D.truncate k = D.map (GradedLieHom.truncation d ℒ k)
+      (fun _ _ _ => H.truncation_mem_truncated_wall d k) := (rfl)
 
 /-- Truncating a represented transport class truncates its representative diagram. -/
 @[simp]
 theorem IsConsistent.truncate_transportClass.{w} {D : DirectedDiagram (d := d) h H ι}
     (hD : D.IsConsistent) (k : ℕ) :
     hD.transportClass.{_, _, _, _, _, _, w}.truncate k =
-      (show (D.truncate k).IsConsistent from by
-        rw [truncate_def]
-        exact hD.map _ _).transportClass.{_, _, _, _, _, _, w} := by
+      (hD.truncate k).transportClass.{_, _, _, _, _, _, w} := by
   simp only [TransportClass.truncate_def, truncate_def, IsConsistent.map_transportClass]
 
 /-- A completion projected to the quotient by the degree ideal represents the completion of
 the truncated input. -/
 theorem truncate_scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι) (k : ℕ)
-    (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
+    (hfull : D.HasFullHyperplaneWalls) :
     (D.scat.{_, _, _, _, _, _, w} hfull).truncate k =
-      (D.truncate k).scat.{_, _, _, _, _, _, w} (by
-        rw [truncate_def]
-        exact D.fullHyperplanes_map _ _ hfull) := by
+      (D.truncate k).scat.{_, _, _, _, _, _, w} (hfull.truncate k) := by
   simpa only [TransportClass.truncate_def, truncate_def] using
     map_scat.{_, _, _, _, _, _, _, w} (GradedLieHom.truncation d ℒ k)
-      (fun _ _ _ hx => by simpa only [GradedLieHom.truncation_apply]
-        using H.mkQ_mem_truncated_wall d k hx) D hfull
+      (fun _ _ _ => H.truncation_mem_truncated_wall d k) D hfull
 
 end Truncation
 
@@ -409,10 +412,9 @@ theorem TransportClass.image_refl.{w} (D : TransportClass.{_, _, _, _, _, w} d h
 /-- The identity coordinate change fixes every finite-order transport class. -/
 @[simp]
 theorem LevelTransportClass.image_refl.{w} {k : ℕ}
-    (hk : (DirectedWallSpaces.CoordinateChange.refl d H).degreeMap.modulus k ≤ k)
     (D : LevelTransportClass.{_, _, _, _, _, w} d h H k) :
     D.image (Toric.IntegralAffineEquiv.refl h) (DirectedWallSpaces.CoordinateChange.refl d H)
-      (by simp) hk = D := by
+      (by simp) (DirectedWallSpaces.CoordinateChange.refl_degreeMap_modulus_le k) = D := by
   induction D using Quotient.inductionOn with
   | _ P =>
     rw [LevelTransportClass.image_mk]
@@ -443,14 +445,15 @@ theorem TransportClass.image_image.{w} (D : TransportClass.{_, _, _, _, _, w} d 
 the source and intermediate cutoffs cover the indicated moduli. -/
 theorem LevelTransportClass.image_image.{w} {k l m : ℕ}
     (hlm : F.degreeMap.modulus l ≤ m) (hkl : G.degreeMap.modulus k ≤ l)
-    (hkm : (F.trans G).degreeMap.modulus k ≤ m)
     (D : LevelTransportClass.{_, _, _, _, _, w} d h H m) :
     (D.image e F hF hlm).image e' G hG hkl =
-      D.image (e.trans e') (F.trans G) (by simp [hF, hG]) hkm := by
+      D.image (e.trans e') (F.trans G) (by simp [hF, hG])
+        (F.trans_degreeMap_modulus_le G hlm hkl) := by
   induction D using Quotient.inductionOn with
   | _ P =>
     simp only [LevelTransportClass.image_mk]
     apply Quotient.sound
+    have hkm := F.trans_degreeMap_modulus_le G hlm hkl
     simpa only [levelTransportSetoid_apply, DirectedDiagram.image_image] using
       ((P.diagram.levelTransportEquiv_self_iff m).mpr
         (P.diagram.isConsistent_iff.mp P.consistent m)).image _ _ _ hkm
@@ -468,7 +471,8 @@ theorem IsConsistent.image_transportClass.{w} {D : DirectedDiagram (d := d) h H 
     (hD : D.IsConsistent) :
     hD.transportClass.{_, _, _, _, _, _, w}.image e F hF =
       (hD.image e F hF).transportClass.{_, _, _, _, _, _, w} := by
-  unfold TransportClass.image IsConsistent.transportClass
+  unfold IsConsistent.transportClass
+  rw [TransportClass.image_mk]
   apply Quotient.sound
   exact (TransportEquiv.image e F hF (hD.transportEquiv_reindex Equiv.ulift)).symm.trans
     ((hD.image e F hF).transportEquiv_reindex Equiv.ulift)
@@ -477,17 +481,17 @@ theorem IsConsistent.image_transportClass.{w} {D : DirectedDiagram (d := d) h H 
 universe, and `TransportClass.level_image` computes their finite-order comparison. -/
 theorem image_scat.{w} [Module.Free ℤ Γ] [Module.Free ℤ Γ']
     (D : DirectedDiagram (d := d) h H ι)
-    (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
+    (hfull : D.HasFullHyperplaneWalls) :
     (D.scat.{_, _, _, _, _, _, max w b c} hfull).image e F hF =
       (D.image e F hF).scat.{_, _, _, _, _, _, max w u v}
-      (D.fullHyperplanes_image e F hF hfull) := by
+      (hfull.image e F hF) := by
   obtain ⟨κ, E, hE, -⟩ := D.exists_outgoingCompletion hfull
   have hs := scat_eq_transportClass.{_, _, _, _, _, _, _, max w b c} hfull hE
   refine (congrArg (fun q => TransportClass.image e F hF q) hs).trans
     ((hE.consistent.image_transportClass e F hF).trans ?_)
   symm
   exact scat_eq_transportClass.{_, _, _, _, _, _, _, max w b c}
-    (D.fullHyperplanes_image e F hF hfull) (hE.image e F hF)
+    (hfull.image e F hF) (hE.image e F hF)
 
 end Affine
 

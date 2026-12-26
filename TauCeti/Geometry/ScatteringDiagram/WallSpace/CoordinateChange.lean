@@ -248,6 +248,17 @@ theorem degreeMap_modulus_le_iff (E : CoordinateChange d e H H') (k l : ℕ) :
       ∀ n ∈ d.monoid, e.degree (E.degreeEquiv n) ≤ k → d.degree n ≤ l :=
   PositiveDegreeMap.ofInjectiveOn_modulus_le_iff _ _ _ k l
 
+/-- Bounds for the moduli of two coordinate changes give a bound for their composite. -/
+theorem trans_degreeMap_modulus_le (E : CoordinateChange d e H H')
+    (F : CoordinateChange e p H' H'') {k l m : ℕ}
+    (hlm : E.degreeMap.modulus l ≤ m) (hkl : F.degreeMap.modulus k ≤ l) :
+    (E.trans F).degreeMap.modulus k ≤ m := by
+  rw [degreeMap_modulus_le_iff] at hlm hkl ⊢
+  intro n hn hk
+  apply hlm n hn
+  apply hkl (E.degreeEquiv n) ((E.monoid_mem_iff n).mpr hn)
+  simpa only [trans_degreeEquiv, AddEquiv.trans_apply] using hk
+
 /-- If the source degree is bounded by `c` times the target degree under the degree
 equivalence, the modulus at `k` is at most `c * k`. -/
 theorem degreeMap_modulus_le_of_degree_le (E : CoordinateChange d e H H') (c k : ℕ)
@@ -264,6 +275,10 @@ theorem degreeMap_modulus_le_of_degree_comp (E : CoordinateChange d e H H')
     (h : e.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree) (k : ℕ) :
     E.degreeMap.modulus k ≤ k := by
   simpa using E.degreeMap_modulus_le_of_degree_le 1 k fun n _ => by simp [← h]
+
+/-- The identity coordinate change requires no increase in cutoff. -/
+theorem refl_degreeMap_modulus_le (k : ℕ) : (refl d H).degreeMap.modulus k ≤ k :=
+  (refl d H).degreeMap_modulus_le_of_degree_comp (by simp) k
 
 /-- The inverse coordinate change also preserves cutoffs when the degrees match. -/
 theorem symm_degreeMap_modulus_le_of_degree_comp (E : CoordinateChange d e H H')

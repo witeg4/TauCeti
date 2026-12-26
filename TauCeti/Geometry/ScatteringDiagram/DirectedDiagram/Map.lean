@@ -65,29 +65,30 @@ def map : DirectedDiagram (d := d) h H' ι where
 @[simp]
 theorem map_wall (j : ι) : (D.map f hf).wall j = (D.wall j).map f hf := (rfl)
 
-/-- Changing coefficients preserves the property that all walls are full affine hyperplanes. -/
-theorem fullHyperplanes_map
-    (hfull : ∀ j, ∃ t, (D.wall j).support = {x | h.realCharacter (D.wall j).normal x = t}) :
-    ∀ j, ∃ t, ((D.map f hf).wall j).support =
-      {x | h.realCharacter ((D.map f hf).wall j).normal x = t} := by
+variable {D} in
+/-- Changing coefficients preserves full affine hyperplane supports. -/
+theorem HasFullHyperplaneWalls.map (hD : D.HasFullHyperplaneWalls)
+    (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
+    (hf : ∀ n m, ∀ x ∈ H.wall n m, f x ∈ H'.wall n m) :
+    (D.map f hf).HasFullHyperplaneWalls := by
+  rw [hasFullHyperplaneWalls_iff] at hD ⊢
   intro j
-  simpa only [map_wall, DirectedWall.map_support, DirectedWall.map_normal] using hfull j
+  simpa only [map_wall, DirectedWall.map_support, DirectedWall.map_normal] using hD j
 
 /-- Truncate the coefficients of a directed diagram by the degree ideal at order `k`. -/
 def truncate (k : ℕ) : DirectedDiagram (d := d) h (H.truncated d k) ι :=
-  D.map (GradedLieHom.truncation d ℒ k) fun _ _ _ hx => by
-    simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx
+  D.map (GradedLieHom.truncation d ℒ k) (fun _ _ _ => H.truncation_mem_truncated_wall d k)
 
 /-- Truncating a diagram applies the canonical degree quotient to its coefficients. -/
 theorem truncate_def (k : ℕ) :
-    D.truncate k = D.map (GradedLieHom.truncation d ℒ k) (fun _ _ _ hx => by
-      simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx) := (rfl)
+    D.truncate k = D.map (GradedLieHom.truncation d ℒ k)
+      (fun _ _ _ => H.truncation_mem_truncated_wall d k) := (rfl)
 
 /-- At each index the truncated diagram carries the image of the corresponding wall. -/
 @[simp]
 theorem truncate_wall (k : ℕ) (j : ι) :
-    (D.truncate k).wall j = (D.wall j).map (GradedLieHom.truncation d ℒ k) (fun _ _ _ hx => by
-      simpa only [GradedLieHom.truncation_apply] using H.mkQ_mem_truncated_wall d k hx) := (rfl)
+    (D.truncate k).wall j = (D.wall j).map (GradedLieHom.truncation d ℒ k)
+      (fun _ _ _ => H.truncation_mem_truncated_wall d k) := (rfl)
 
 /-- The identity on coefficients fixes every indexed diagram. -/
 @[simp]
@@ -263,5 +264,44 @@ theorem TransportEquiv.map {E : DirectedDiagram (d := d) h H κ} (hDE : D.Transp
     (D.map f hf).TransportEquiv (E.map f hf) :=
   ((D.map f hf).transportEquiv_iff (E.map f hf)).mpr fun k =>
     ((D.transportEquiv_iff E).mp hDE k).map f hf
+
+section Truncation
+
+variable {D}
+
+/-- Truncating the coefficients preserves full affine hyperplane supports. -/
+theorem HasFullHyperplaneWalls.truncate (hD : D.HasFullHyperplaneWalls) (k : ℕ) :
+    (D.truncate k).HasFullHyperplaneWalls := by
+  rw [truncate_def]
+  exact hD.map _ _
+
+/-- Truncating the coefficients preserves consistency. -/
+theorem IsConsistent.truncate (hD : D.IsConsistent) (k : ℕ) :
+    (D.truncate k).IsConsistent := by
+  rw [truncate_def]
+  exact hD.map _ _
+
+/-- Truncating a completion gives an outgoing completion of the truncated input. -/
+theorem IsOutgoingCompletion.truncate {E : DirectedDiagram (d := d) h H (ι ⊕ κ)}
+    (hE : D.IsOutgoingCompletion E) (k : ℕ) :
+    (D.truncate k).IsOutgoingCompletion (E.truncate k) := by
+  rw [truncate_def, truncate_def]
+  exact hE.map _ _
+
+/-- Truncating the coefficients preserves transport equivalence at each cutoff. -/
+theorem LevelTransportEquiv.truncate {E : DirectedDiagram (d := d) h H κ} {l : ℕ}
+    (hDE : D.LevelTransportEquiv E l) (k : ℕ) :
+    (D.truncate k).LevelTransportEquiv (E.truncate k) l := by
+  rw [truncate_def, truncate_def]
+  exact hDE.map _ _
+
+/-- Truncating the coefficients preserves all-order transport equivalence. -/
+theorem TransportEquiv.truncate {E : DirectedDiagram (d := d) h H κ}
+    (hDE : D.TransportEquiv E) (k : ℕ) :
+    (D.truncate k).TransportEquiv (E.truncate k) := by
+  rw [truncate_def, truncate_def]
+  exact hDE.map _ _
+
+end Truncation
 
 end TauCeti.DirectedDiagram

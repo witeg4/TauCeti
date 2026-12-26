@@ -174,7 +174,7 @@ private theorem mem_range_stageIndex :
 hyperplanes extends to a consistent diagram by adjoining outgoing walls. Each added wall has a
 pure birth logarithm. -/
 theorem exists_outgoingCompletion
-    (hfull : ∀ j, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b}) :
+    (hfull : D.HasFullHyperplaneWalls) :
     ∃ (κ : Type (max u v)) (F : DirectedDiagram (d := d) h H (ι ⊕ κ)),
       D.IsOutgoingCompletion F ∧ ∀ j, ∃ b, (F.wall (.inr j)).HasPureBirthLog b := by
   have hcompletion := D.outgoingCompletion_of_pureBirthStages (C := D.batchDiagram)
@@ -186,7 +186,7 @@ theorem exists_outgoingCompletion
     .codRestrict _ ((Function.Embedding.refl ι).sumMap ⟨_, D.stageIndex_injective k⟩) <| by
       rintro (j | j)
       exacts [inl_mem_stageIndices k j, (inr_mem_stageIndices k _).mpr (D.stageIndex_fst_lt k j)]
-  refine ((D.stage_spec hfull k).2.of_embedding e ?_ ?_)
+  refine ((D.stage_spec (D.hasFullHyperplaneWalls_iff.mp hfull) k).2.of_embedding e ?_ ?_)
   · rintro (j | j)
     · exact (restrict_wall _ _ _).trans
         ((D.ofStages_wall_inl _ _ j).trans (sum_wall_inl _ _ j).symm)

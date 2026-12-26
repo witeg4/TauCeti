@@ -56,11 +56,11 @@ theorem truncated_mapTangent {Λ' : Type*} [AddCommMonoid Λ'] (π : Λ →+ Λ'
   unfold truncated
   exact H.map_mapTangent π _ _ _
 
-/-- The canonical graded quotient homomorphism preserves directed wall spaces. -/
-theorem mkQ_mem_truncated_wall (k : ℕ) {n : Γ} {m : Λ →+ ℤ} {x : L}
+/-- The graded Lie truncation map takes each wall element into the truncated wall space. -/
+theorem truncation_mem_truncated_wall (k : ℕ) {n : Γ} {m : Λ →+ ℤ} {x : L}
     (hx : x ∈ H.wall n m) :
-    (d.degreeIdeal ℒ k).mkQ x ∈ (H.truncated d k).wall n m := by
-  rw [truncated_wall]
+    GradedLieHom.truncation d ℒ k x ∈ (H.truncated d k).wall n m := by
+  rw [GradedLieHom.truncation_apply, truncated_wall]
   exact Submodule.mem_map.mpr ⟨x, hx, rfl⟩
 
 /-- Every finite-order wall space maps onto its image at a lower cutoff. -/
