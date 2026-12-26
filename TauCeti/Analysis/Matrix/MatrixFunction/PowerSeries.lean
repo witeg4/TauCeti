@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Analytic.SeriesJet
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Basic
@@ -162,7 +163,7 @@ private theorem summable_smul_sub_pow_iff_radius (a : ℕ → ℂ) (α : ℂ) (A
   refine forall_congr' fun μ ↦ imp_congr_right fun hμ ↦ ?_
   have hpos := (jordanIndex_pos_iff A μ).mpr hμ
   refine ⟨fun h ↦ ?_, fun h j hj ↦ ?_⟩
-  · have hle := le_radius_of_seriesHasseDerivTerm_zero_tendsto (hzero μ (h 0 hpos))
+  · have hle := le_radius_ofScalars_of_tendsto_seriesHasseDerivTerm_zero (hzero μ (h 0 hpos))
     exact hle.lt_or_eq.imp_right fun heq ↦ ⟨heq, h _ (by omega)⟩
   · rcases h with hr | ⟨_, hs⟩
     · exact (summable_seriesHasseDerivTerm_of_lt_radius a hr j).mono_filter L.le_atTop
@@ -198,6 +199,6 @@ theorem tendsto_sum_smul_sub_pow_iff (a : ℕ → ℂ) (α : ℂ) (A : Matrix n 
     simpa only [sub_self, Function.comp_apply, Finset.sum_range_succ_sub_sum] using
       (hS.comp (tendsto_add_atTop_nat 1)).sub hS
   exact summable_conditional_nat_iff.symm.trans (summable_smul_sub_pow_iff_radius a α A hzero
-    fun _ _ ↦ conditionallySummable_seriesHasseDerivTerm_of_succ)
+    fun _ _ ↦ summable_conditional_seriesHasseDerivTerm_of_succ)
 
 end TauCeti
