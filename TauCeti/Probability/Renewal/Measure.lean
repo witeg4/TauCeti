@@ -289,6 +289,19 @@ theorem renewalMeasure_Iic_lt_top (hμ : μ {0} < 1) (t : ℝ≥0) : μ.renewalM
   rw [renewalMeasure_Iic]
   exact ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top, renewalFunction_lt_top μ hμ t⟩
 
+/-- The cumulative real mass of the renewal measure tends to infinity for a probability law
+that is not concentrated at zero. -/
+theorem tendsto_renewalMeasure_real_Iic_atTop (hμ : μ {0} < 1) :
+    Tendsto (fun t : ℝ≥0 ↦ μ.renewalMeasure.real (Iic t)) atTop atTop := by
+  have hmass : μ.renewalMeasure univ = ∞ := by
+    rw [renewalMeasure_apply]
+    simp only [measure_univ, ENNReal.tsum_const_eq_top_of_ne_zero one_ne_zero]
+  have h := tendsto_measure_Iic_atTop μ.renewalMeasure
+  rw [hmass, ENNReal.tendsto_nhds_top_iff_nnreal] at h
+  refine tendsto_atTop.2 fun b ↦ (h b.toNNReal).mono fun t ht ↦ (Real.le_coe_toNNReal b).trans ?_
+  simpa only [measureReal_def, ENNReal.coe_toReal] using
+    ENNReal.toReal_mono (μ.renewalMeasure_Iic_lt_top hμ t).ne ht.le
+
 /-- The renewal measure of a probability measure on `ℝ≥0` other than the point mass at zero is
 locally finite. -/
 theorem isLocallyFiniteMeasure_renewalMeasure (hμ : μ {0} < 1) :

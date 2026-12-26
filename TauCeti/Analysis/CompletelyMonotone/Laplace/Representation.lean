@@ -186,6 +186,20 @@ private lemma lintegral_ofReal_one_sub_exp_neg_mul (μ : Measure ℝ≥0) [IsFin
     integral_sub (integrable_const (1 : ℝ)) hexp, ← laplaceTransform_apply]
   simp
 
+/-- At a positive parameter the Laplace transform is strictly less than the total mass if the
+finite measure gives positive mass to the complement of zero. -/
+lemma laplaceTransform_lt_measureReal_univ (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ}
+    (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
+    laplaceTransform μ t < μ.real univ := by
+  have hs : Function.support (fun p : ℝ≥0 ↦ ENNReal.ofReal (1 - Real.exp (-(t * p)))) =
+      ({0} : Set ℝ≥0)ᶜ := by
+    ext p
+    simp [Function.mem_support, Real.one_le_exp_iff, mul_pos_iff_of_pos_left ht,
+      pos_iff_ne_zero]
+  have h := (lintegral_pos_iff_support (by fun_prop :
+    Measurable (fun p : ℝ≥0 ↦ ENNReal.ofReal (1 - Real.exp (-(t * p)))))).2 (hs ▸ hμ)
+  rwa [lintegral_ofReal_one_sub_exp_neg_mul μ ht.le, ENNReal.ofReal_pos, sub_pos] at h
+
 /-- **A Markov tail bound through the Laplace transform.** For a finite measure on `ℝ≥0` and
 positive parameters `x` and `R`, the mass outside the closed ball of radius `R` is at most the
 Laplace gap `μ.real univ - laplaceTransform μ x` divided by `1 - e^{-xR}`.
